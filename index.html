@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İnteraktif Doğrusal Fonksiyon Oyunu</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #F0F4F8; /* Soft Gri Arka Plan */
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        h1 {
+            color: #00838F; /* Koyu Mint Yeşil */
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            width: 100%;
+            text-align: center;
+        }
+        .controls {
+            flex: 1;
+            min-width: 250px;
+            padding: 20px;
+            background-color: #E0F7FA; /* Açık Mavi Kontrol Alanı */
+            border-radius: 10px;
+            box-shadow: inset 0 0 8px rgba(0, 188, 212, 0.2);
+        }
+        .graph-area {
+            flex: 2;
+            min-width: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            border: 2px solid #00BCD4; /* Mint Yeşil Çerçeve */
+            border-radius: 10px;
+            background-color: #ffffff;
+        }
+        .slider-group {
+            margin-bottom: 25px;
+            padding: 10px;
+            border-bottom: 1px dashed #B2EBF2;
+        }
+        .slider-group label {
+            display: block;
+            font-weight: bold;
+            color: #004D40; /* Koyu Yeşil Başlık */
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+        .value-display {
+            font-size: 1.2em;
+            color: #D84315; /* Turuncu Kırmızı Vurgu */
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        input[type="range"] {
+            width: 100%;
+            -webkit-appearance: none;
+            height: 8px;
+            background: #B2EBF2;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #00BCD4;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>📐 Doğruyu Çiz: İnteraktif Fonksiyon Oyunu</h1>
+
+        <div class="controls">
+            <h2>Kontrol Paneli</h2>
+            <p>Kaydırıcıları kullanarak **a** (Eğim) ve **b** (Y-Kesen) değerlerini değiştirin ve grafiği anlık olarak izleyin.</p>
+
+            <div class="slider-group">
+                <label for="a-slider">Katsayı **a** (Eğim):</label>
+                <input type="range" id="a-slider" min="-3" max="3" step="0.1" value="1">
+                <span class="value-display" id="a-value">a = 1.0</span>
+            </div>
+
+            <div class="slider-group">
+                <label for="b-slider">Katsayı **b** (Y-Kesen):</label>
+                <input type="range" id="b-slider" min="-5" max="5" step="0.5" value="0">
+                <span class="value-display" id="b-value">b = 0.0</span>
+            </div>
+            
+            <p style="text-align: center; font-weight: bold; font-size: 1.5em; color: #00BCD4;">
+                f(x) = <span id="fx-a">1.0</span>x + <span id="fx-b">0.0</span>
+            </p>
+        </div>
+
+        <div class="graph-area">
+            <canvas id="function-canvas" width="450" height="450"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('function-canvas');
+        const ctx = canvas.getContext('2d');
+        const WIDTH = canvas.width;
+        const HEIGHT = canvas.height;
+        const SCALE = 30; // 1 birimin piksel cinsinden karşılığı (Grafik birimleri)
+        const CENTER_X = WIDTH / 2;
+        const CENTER_Y = HEIGHT / 2;
+
+        const aSlider = document.getElementById('a-slider');
+        const bSlider = document.getElementById('b-slider');
+        const aValueSpan = document.getElementById('a-value');
+        const bValueSpan = document.getElementById('b-value');
+        const fxASpan = document.getElementById('fx-a');
+        const fxBSpan = document.getElementById('fx-b');
+
+        let a = parseFloat(aSlider.value);
+        let b = parseFloat(bSlider.value);
+
+        // 1. Koordinat Düzlemini Çiz
+        function drawGrid() {
+            ctx.clearRect(0, 0, WIDTH, HEIGHT);
+            
+            // Grid çizgileri
+            ctx.strokeStyle = '#F0F0F0'; // Açık Gri
+            ctx.lineWidth = 1;
+            for (let i = 0; i < WIDTH; i += SCALE) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, HEIGHT);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(WIDTH, i);
+                ctx.stroke();
+            }
+
+            // Eksenleri Çiz
+            ctx.strokeStyle = '#AAAAAA';
+            ctx.lineWidth = 2;
+
+            // X Ekseni
+            ctx.beginPath();
+            ctx.moveTo(0, CENTER_Y);
+            ctx.lineTo(WIDTH, CENTER_Y);
+            ctx.stroke();
+
+            // Y Ekseni
+            ctx.beginPath();
+            ctx.moveTo(CENTER_X, 0);
+            ctx.lineTo(CENTER_X, HEIGHT);
+            ctx.stroke();
+            
+            // Eksene Değerleri Yaz
+            ctx.fillStyle = '#666';
+            ctx.font = '10px Arial';
+            
+            // X ekseni değerleri
+            for (let i = -6; i <= 6; i++) {
+                if (i !== 0) {
+                    ctx.fillText(i, CENTER_X + i * SCALE - 5, CENTER_Y + 15);
+                }
+            }
+            // Y ekseni değerleri
+            for (let i = -6; i <= 6; i++) {
+                if (i !== 0) {
+                    ctx.fillText(-i, CENTER_X + 5, CENTER_Y + i * SCALE + 3);
+                }
+            }
+             ctx.fillText('0', CENTER_X + 5, CENTER_Y + 15);
+        }
+
+        // 2. Fonksiyonu Çiz
+        function drawFunction() {
+            // Önce ızgarayı yeniden çiz
+            drawGrid();
+
+            // f(x) = ax + b doğrusunu çiz
+            ctx.strokeStyle = '#D84315'; // Kırmızımsı Turuncu (Grafik Çizgi Rengi)
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+
+            // Grafik çizim başlangıcı: Sol kenardan başla
+            let start_x = -CENTER_X / SCALE; // X ekseninin en sol değeri
+            let start_y = a * start_x + b;   // Bu noktadaki Y değeri
+
+            // Canvas koordinatlarına dönüştür
+            ctx.moveTo(0, CENTER_Y - start_y * SCALE);
+
+            // X eksenini soldan sağa tarayarak noktaları birleştir
+            for (let pixel_x = 1; pixel_x <= WIDTH; pixel_x++) {
+                let x = (pixel_x - CENTER_X) / SCALE; // Gerçek x değeri
+                let y = a * x + b; // Fonksiyonun y değeri
+                
+                // Canvas koordinatlarına dönüştürerek çiz
+                ctx.lineTo(pixel_x, CENTER_Y - y * SCALE);
+            }
+
+            ctx.stroke();
+
+            // Y-kesen noktası (b)
+            ctx.fillStyle = '#00BCD4';
+            ctx.beginPath();
+            ctx.arc(CENTER_X, CENTER_Y - b * SCALE, 5, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        // 3. Değer Güncelleme ve Çizim Fonksiyonu
+        function updateValues() {
+            a = parseFloat(aSlider.value);
+            b = parseFloat(bSlider.value);
+            
+            // Değerleri görüntüle
+            aValueSpan.textContent = 'a = ' + a.toFixed(1);
+            bValueSpan.textContent = 'b = ' + b.toFixed(1);
+            
+            // Denklemi güncelle
+            fxASpan.textContent = a.toFixed(1);
+            fxBSpan.textContent = (b >= 0 ? '+' : '') + b.toFixed(1);
+
+            // Grafiği yeniden çiz
+            drawFunction();
+        }
+
+        // Başlangıçta çizimi yap
+        aSlider.addEventListener('input', updateValues);
+        bSlider.addEventListener('input', updateValues);
+
+        updateValues(); // İlk çizimi ve değerleri ayarla
+    </script>
+
+</body>
+</html>
